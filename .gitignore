@@ -1,0 +1,14 @@
+# Sorties du script
+epub/
+*.epub
+*.epub.part
+*_apercu.html
+
+# Cache HTML
+.nf_cache/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
