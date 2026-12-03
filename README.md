@@ -7,6 +7,7 @@
 ![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white)
 ![Dépendances](https://img.shields.io/badge/d%C3%A9pendances-aucune-brightgreen)
 ![EPUB](https://img.shields.io/badge/EPUB-3.0-8a2be2)
+![Licence](https://img.shields.io/badge/licence-MIT-blue)
 
 </div>
 
@@ -203,6 +204,11 @@ Les issues et les pull requests sont les bienvenues. Le projet tient en un seul
 fichier : avant de proposer une modification, vérifie que
 `python3 novelfrance_epub.py --help` fonctionne et que l'EPUB généré s'ouvre
 correctement dans ton lecteur.
+
+## 📄 Licence
+
+Le code est distribué sous licence [MIT](LICENSE). Les textes téléchargés, eux,
+restent la propriété de leurs auteurs (voir l'avertissement ci-dessus).
 
 ## 🇬🇧 English summary
 

@@ -373,21 +373,50 @@ def clean_space(text: str) -> str:
     return text.strip()
 
 
+def collapse_spaces(text: str) -> str:
+    """Réduit chaque suite de blancs à un seul espace, sans rogner les bords.
+
+    Contrairement à clean_space, les espaces de début et de fin sont conservés :
+    ce sont eux qui séparent un mot d'une balise inline voisine.
+    """
+    text = text.replace("\u00a0", " ").replace("\u202f", " ").replace("\u200b", "")
+    return re.sub(r"\s+", " ", text)
+
+
+# Entités HTML (&amp;, &lt;, &gt;, &#039;…) : elles doivent rester intactes.
+# Le groupe capturant englobe toute l'entité pour que re.split la conserve.
+ENTITY_RE = re.compile(
+    r"(&[a-zA-Z][a-zA-Z0-9]*;|&#[0-9]+;|&#[xX][0-9a-fA-F]+;)")
+
+
 def french_typography(text: str) -> str:
-    """Retouches typographiques françaises (insécables, ellipse)."""
-    text = text.replace("...", "…")
-    text = re.sub(r"[ \u00a0]?([;:!?»])", "\u00a0\\1", text)
-    text = re.sub(r"«[ \u00a0]?", "«\u00a0", text)
-    return text
+    """Retouches typographiques françaises (insécables, ellipse).
+
+    Les entités HTML sont mises de côté pendant les retouches : insérer une
+    insécable avant leur « ; » les casserait et rendrait l'EPUB illisible.
+    """
+    chunks = ENTITY_RE.split(text)  # indices impairs = entités
+    for index in range(0, len(chunks), 2):
+        chunk = chunks[index]
+        chunk = chunk.replace("...", "…")
+        chunk = re.sub(r"[ \u00a0]?([;:!?»])", "\u00a0\\1", chunk)
+        chunk = re.sub(r"«[ \u00a0]?", "«\u00a0", chunk)
+        chunks[index] = chunk
+    return "".join(chunks)
 
 
-def inline_html(node: Node, typography: bool = True) -> str:
-    """Sérialise les enfants d'un nœud en HTML inline propre (em, strong, br…)."""
+def inline_html(node: Node, typography: bool = True, strip: bool = True) -> str:
+    """Sérialise les enfants d'un nœud en HTML inline propre (em, strong, br…).
+
+    Les espaces qui entourent une balise inline sont conservés : « avec <em>un
+    mot</em> et » doit rester lisible, et non devenir « avec<em>un mot</em>et ».
+    `strip` ne rogne le résultat qu'au niveau le plus haut (paragraphe, titre,
+    élément de liste…), pas lors des appels récursifs.
+    """
     parts: list[str] = []
     for child in node.children:
         if isinstance(child, str):
-            parts.append(html_mod.escape(clean_space(child).replace("\n", " "),
-                                         quote=False))
+            parts.append(html_mod.escape(collapse_spaces(child), quote=False))
             continue
         tag = child.tag
         if tag in SKIP_TAGS:
@@ -397,8 +426,10 @@ def inline_html(node: Node, typography: bool = True) -> str:
         if tag == "br":
             parts.append("<br/>")
             continue
-        inner = inline_html(child, typography)
+        inner = inline_html(child, typography, strip=False)
         if not inner.strip():
+            if inner:  # uniquement des espaces : on en garde un seul
+                parts.append(" ")
             continue
         if tag in ("em", "i"):
             parts.append(f"<em>{inner}</em>")
@@ -413,7 +444,9 @@ def inline_html(node: Node, typography: bool = True) -> str:
         else:
             parts.append(inner)
     text = "".join(parts)
-    text = re.sub(r"\s{2,}", " ", text).strip()
+    text = re.sub(r"\s{2,}", " ", text)
+    if strip:
+        text = text.strip()
     if typography:
         text = french_typography(text)
     return text
